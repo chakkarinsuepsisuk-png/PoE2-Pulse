@@ -8,9 +8,9 @@ import sys
 from dataclasses import replace
 from poe2_pulse.ai_appraiser import RareAppraiser
 from poe2_pulse.config import load_config
-from poe2_pulse.hotkey import start_hotkey_listener
+from poe2_pulse.hotkey import start_clipboard_watcher, start_hotkey_listener
 from poe2_pulse.market import MarketClient
-from poe2_pulse.parser import ItemData, parse_item_text
+from poe2_pulse.parser import ItemData, Rarity, parse_item_text
 
 
 _DEMO_CURRENCY = """Item Class: Stackable Currency
@@ -68,6 +68,9 @@ def _handle_item(
             print(f"Trade  : {a.trade_search_url}")
         else:
             print(f"Error  : {result.error}")
+    elif item.rarity in (Rarity.NORMAL, Rarity.MAGIC):
+        print("Mode   : Base Item")
+        print(f"Info   : {item.rarity.value} items are not priced on poe.ninja (craft/vendor base).")
     else:
         print("Mode   : Market Price Lookup")
         result = market.lookup_item(item)
@@ -93,8 +96,14 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Run a one-shot terminal demo with sample Currency and Rare items.",
     )
+    parser.add_argument(
+        "--watch",
+        action="store_true",
+        help="Watch clipboard for items copied manually with Ctrl+C in PoE 2.",
+    )
     args = parser.parse_args(argv)
 
+    print("[PoE2-Pulse] Starting up...", flush=True)
     config = load_config()
     market = MarketClient(config)
     active_league = market.league
@@ -104,18 +113,21 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         if args.demo:
-            print(f"[PoE2-Pulse] Running terminal demo (League: {active_league})...")
+            print(f"[PoE2-Pulse] Running terminal demo (League: {active_league})...", flush=True)
             for sample in (_DEMO_CURRENCY, _DEMO_RARE):
                 parsed = parse_item_text(sample)
                 if parsed is not None:
                     _handle_item(parsed, market, appraiser)
             return
 
-        print(f"[PoE2-Pulse] League: {active_league} | AI Model: {config.gemini_model}")
+        print(f"[PoE2-Pulse] League: {active_league} | AI Model: {config.gemini_model}", flush=True)
         if not config.gemini_api_key:
-            print("[PoE2-Pulse] Warning: GEMINI_API_KEY not set (Rare AI appraisal disabled).")
+            print("[PoE2-Pulse] Warning: GEMINI_API_KEY not set (Rare AI appraisal disabled).", flush=True)
 
-        start_hotkey_listener(on_item=lambda item: _handle_item(item, market, appraiser))
+        if args.watch:
+            start_clipboard_watcher(on_item=lambda item: _handle_item(item, market, appraiser))
+        else:
+            start_hotkey_listener(on_item=lambda item: _handle_item(item, market, appraiser))
     finally:
         market.close()
 

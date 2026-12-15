@@ -2,15 +2,45 @@
 
 from __future__ import annotations
 
+import ctypes
+import sys
 import time
 import keyboard
 import pyperclip
 
 
 _SENTINEL = "__POE2_PULSE_WAITING__"
+_VK_CONTROL = 0x11
+_VK_C = 0x43
+_VK_D = 0x44
+_KEYEVENTF_KEYUP = 0x0002
 
 
-def capture_item_text(timeout_sec: float = 0.35, poll_interval_sec: float = 0.03) -> str | None:
+def _send_ctrl_c() -> None:
+    """Send Ctrl+C using layout-independent Windows virtual keys when on Windows."""
+    if sys.platform == "win32":
+        user32 = ctypes.windll.user32
+        # Wait briefly if the user is still releasing the D key from Ctrl+D.
+        wait_deadline = time.monotonic() + 0.25
+        while time.monotonic() < wait_deadline:
+            if not (user32.GetAsyncKeyState(_VK_D) & 0x8000):
+                break
+            time.sleep(0.01)
+
+        user32.keybd_event(_VK_CONTROL, 0, 0, 0)
+        time.sleep(0.02)
+        user32.keybd_event(_VK_C, 0, 0, 0)
+        time.sleep(0.02)
+        user32.keybd_event(_VK_C, 0, _KEYEVENTF_KEYUP, 0)
+        time.sleep(0.02)
+        user32.keybd_event(_VK_CONTROL, 0, _KEYEVENTF_KEYUP, 0)
+        return
+
+    time.sleep(0.08)
+    keyboard.send("ctrl+c")
+
+
+def capture_item_text(timeout_sec: float = 0.6, poll_interval_sec: float = 0.03) -> str | None:
     """Send Ctrl+C to the active window and return the copied text if it changed.
 
     Restores the previous clipboard contents if the copy fails or times out.
@@ -21,9 +51,8 @@ def capture_item_text(timeout_sec: float = 0.35, poll_interval_sec: float = 0.03
         previous_clipboard = ""
 
     pyperclip.copy(_SENTINEL)
-    # Small pause so the target window registers Ctrl+C cleanly after the hotkey release.
-    time.sleep(0.05)
-    keyboard.send("ctrl+c")
+    time.sleep(0.04)
+    _send_ctrl_c()
 
     deadline = time.monotonic() + timeout_sec
     copied: str | None = None

@@ -148,3 +148,68 @@ def test_parse_corrupted_unidentified():
 def test_parse_non_item_returns_none():
     assert parse_item_text("hello world") is None
     assert parse_item_text("") is None
+
+
+THAI_RARE_DAGGER_SAMPLE = """ชนิดไอเทม: มีด
+ความหายาก: แรร์
+Dragon Hunger
+Simple Dagger
+--------
+ความเสียหายกายภาพ: 6-14
+ความเสียหายธาตุ: 4-7 (fire), 1-4 (cold)
+โอกาสปะทะคริติคอล: 15.00%
+จำนวนครั้งการโจมตีต่อวินาที: 1.90
+--------
+ต้องการ: เลเวล 10, 15 Dex, 11 Int
+--------
+เลเวลไอเทม: 13
+--------
+{ ม็อดพรีฟิกซ์ "Smouldering" (อันดับ: 9) — ความเสียหาย, ธาตุ, ไฟ, โจมตี }
+เสริมความเสียหาย ไฟ 4(4-6) ถึง 7(7-10)
+{ ม็อดพรีฟิกซ์ "Reliable" (อันดับ: 8) — โจมตี }
+อัตราความแม่นยำ +58(33-60)
+{ ม็อดพรีฟิกซ์ "Frosted" (อันดับ: 10) — ความเสียหาย, ธาตุ, น้ำแข็ง, โจมตี }
+เสริมความเสียหาย น้ำแข็ง 1(1-2) ถึง 4(3-4)
+{ ม็อดซัฟฟิกซ์ "of Ire" (อันดับ: 6) — ความเสียหาย, โจมตี, คริติคอล }
+โบนัสความเสียหายคริติคอล +10(10-11)%
+"""
+
+THAI_NORMAL_ARMOUR_SAMPLE = """ชนิดไอเทม: เสื้อเกราะ
+ความหายาก: ปกติ
+Feathered Robe
+--------
+โล่พลังงาน: 35
+--------
+ต้องการ: เลเวล 5, 11 Int
+--------
+เลเวลไอเทม: 8
+"""
+
+
+def test_parse_thai_rare_dagger():
+    item = parse_item_text(THAI_RARE_DAGGER_SAMPLE)
+    assert item is not None
+    assert item.item_class == "มีด"
+    assert item.rarity == Rarity.RARE
+    assert item.name == "Dragon Hunger"
+    assert item.base_type == "Simple Dagger"
+    assert item.item_level == 13
+    assert item.explicit_mods == [
+        "เสริมความเสียหาย ไฟ 4(4-6) ถึง 7(7-10)",
+        "อัตราความแม่นยำ +58(33-60)",
+        "เสริมความเสียหาย น้ำแข็ง 1(1-2) ถึง 4(3-4)",
+        "โบนัสความเสียหายคริติคอล +10(10-11)%",
+    ]
+    assert item.needs_ai_appraisal is True
+
+
+def test_parse_thai_normal_armour():
+    item = parse_item_text(THAI_NORMAL_ARMOUR_SAMPLE)
+    assert item is not None
+    assert item.item_class == "เสื้อเกราะ"
+    assert item.rarity == Rarity.NORMAL
+    assert item.name == "Feathered Robe"
+    assert item.base_type == "Feathered Robe"
+    assert item.item_level == 8
+    assert item.explicit_mods == []
+    assert item.needs_ai_appraisal is False
