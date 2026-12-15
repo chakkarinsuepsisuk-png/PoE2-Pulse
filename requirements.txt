@@ -1,0 +1,15 @@
+# Phase 1: Core Hotkey + Clipboard + Parser
+pyperclip>=1.9.0
+keyboard>=0.13.5
+
+# Phase 2: Market API + AI Rare Appraisal
+httpx>=0.27.0
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+
+# Testing
+pytest>=8.0.0
+
+# Phase 3: Overlay UI (uncomment when ready)
+# PySide6>=6.7.0
+
