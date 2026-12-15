@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "poe2-pulse"
+version = "0.1.0"
+description = "AI-assisted Path of Exile 2 item price checker and rare item appraiser"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyperclip>=1.9.0",
+    "keyboard>=0.13.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+ai = [
+    "httpx>=0.27.0",
+    "google-genai>=1.0.0",
+]
+ui = [
+    "PySide6>=6.7.0",
+]
+
+[project.scripts]
+poe2-pulse = "poe2_pulse.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
